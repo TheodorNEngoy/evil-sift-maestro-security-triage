@@ -1,53 +1,59 @@
-# Evil Sift Agentic Security TestOps
+# Evil Sift Maestro Security Triage
 
-UiPath-governed security-event triage that turns noisy incident telemetry into
-validated findings, evidence IDs, and a human-review handoff.
+UiPath Maestro BPMN orchestration for turning noisy security telemetry into a
+bounded review packet and an explicit human-review handoff.
 
 This is a standalone UiPath AgentHack workspace. It does not modify the
 submitted FIND EVIL / Splunk Devpost repository.
 
+## Track
+
+Track 2 - UiPath Maestro BPMN.
+
 ## What It Does
 
-The UiPath Automation Cloud solution runs an API Workflow:
+The submission combines two UiPath artifacts:
 
-1. `Workflow start`
-2. `Javascript`
-3. `Response`
+1. A Maestro Agentic Process BPMN flow:
+   `Incident intake -> Run Evil Sift API Workflow -> Human review of security findings -> Review packet created`
+2. A supporting UiPath API Workflow that normalizes a synthetic incident bundle
+   and returns deterministic findings for analyst review.
 
-The JavaScript step normalizes an incident event bundle and detects:
+The detector identifies:
 
 - password spray followed by success
 - single-source multi-account attempts
 - encoded PowerShell with lateral-movement traffic
 - encoded PowerShell with an external callback
 
-The response is a compact review packet containing finding titles, severity,
-confidence, tactic, evidence IDs, rationale, validation notes, and the next
-UiPath action.
+The response packet contains finding titles, severity, confidence, tactic,
+evidence IDs, rationale, validation notes, and the next UiPath action.
 
 ## UiPath Components
 
 - UiPath Automation Cloud
 - UiPath Studio Web
+- UiPath Maestro / Agentic Process BPMN
 - UiPath API Workflow
-- UiPath deployment/versioning
-- UiPath run output for the execution trace and review handoff
+- UiPath Orchestrator tenant feed publishing
+- UiPath Studio debug output and execution trail
 
 ## Agent Type
 
-This prototype uses a UiPath API Workflow with deterministic JavaScript detector
-logic. It does not claim a UiPath Agent Builder Coded Agent or Low-code Agent;
-the agentic behavior is the bounded security triage workflow and human-review
-handoff.
+The main artifact is a Maestro BPMN agentic process with an explicit human task.
+The security reasoning component is deterministic rather than autonomous: high
+risk findings route to `human_review`, not silent remediation.
 
 ## Verified UiPath Demo
 
 Built and tested in UiPath Automation Cloud org `hackathon26_677`.
 
-- Project: `Solution / API Workflow`
-- Working deployed version: `1.0.1`
-- Deployment: `Solution / My Workspace/Solution / 1.0.1 / Change version - Successful`
-- Studio run output:
+- Maestro project: `Solution 1 / Agentic Process / Process.bpmn`
+- Maestro BPMN debug result: succeeded
+- Maestro shared package: `Published v1.0.1` to `Orchestrator Tenant (DefaultTenant)`
+- API Workflow project: `Solution / API Workflow`
+- API Workflow deployed version: `1.0.1`
+- API Workflow run output:
   - `event_count`: `14`
   - `finding_count`: `4`
   - `source`: `mock_incident_sample`
@@ -60,13 +66,14 @@ The presentation deck is included as
 
 ## Repository Contents
 
+- `uipath-maestro/Process.bpmn` - exported Maestro BPMN process definition.
 - `uipath/Workflow.json` - exported UiPath API Workflow definition.
-- `uipath/bindings_v2.json` - exported binding file for the working API workflow.
+- `uipath/bindings_v2.json` - exported binding file for the API Workflow.
 - `uipath/entry-points.json` - exported UiPath entry point metadata.
 - `samples/sample_events.json` - sample incident bundle.
 - `samples/sample_output.json` - expected review packet shape.
-- `uipath_bridge.py` - optional local REST bridge used during feasibility
-  testing.
+- `uipath_bridge.py` - optional standalone local REST bridge used during
+  feasibility testing.
 - `docs/architecture.md` - architecture and trust-boundary notes.
 
 ## Local Smoke Test
@@ -91,15 +98,16 @@ Expected summary:
 }
 ```
 
-The UiPath-hosted demo is the primary hackathon artifact; the local bridge is
-included only to show the same deterministic evidence core outside the cloud
-workflow.
+The UiPath-hosted demo is the primary hackathon artifact; the local bridge only
+shows the same deterministic evidence core outside the cloud workflow.
 
 ## Honest Boundary
 
-The HTTP Webhook connector was tested but did not become an active trigger in
-the hackathon tenant. The working submission claim is the deployed UiPath API
-Workflow and successful Studio execution, not a live webhook endpoint.
+The Maestro BPMN process is a hackathon orchestration artifact and the API
+Workflow is the executable detector component. This demo does not claim a
+production SOC deployment, autonomous remediation, Test Cloud usage, or a live
+HTTP Webhook trigger.
 
-The workflow intentionally routes high-risk output to `human_review` rather
-than claiming autonomous remediation.
+The first personal-workspace publish attempt hit the free workspace limit of one
+published process. The Maestro process was then successfully published as a
+shared package to the Orchestrator tenant feed.

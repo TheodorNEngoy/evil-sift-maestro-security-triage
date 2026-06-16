@@ -4,6 +4,7 @@ __pycache__/
 
 # Local working notes and generated deck internals
 deck-work/
+pdf-extract/
 status_*.md
 submission_packet_*.md
 devpost_fields_*.md

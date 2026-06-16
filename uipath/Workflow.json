@@ -1,0 +1,83 @@
+{
+  "document": {
+    "dsl": "1.0.0",
+    "name": "Workflow",
+    "tags": {
+      "projectId": "78a96360-2047-4f1d-8038-15c4841efff6",
+      "solutionId": "8485b52a-1de9-4895-e87e-08dec6ee4f70"
+    },
+    "version": "0.0.1",
+    "namespace": "default",
+    "metadata": {
+      "variables": []
+    }
+  },
+  "do": [
+    {
+      "Sequence_1": {
+        "do": [
+          {
+            "WorkflowStart": {
+              "set": "${Object.entries($workflow.definition?.document?.metadata?.variables?.schema?.document?.properties || {}).reduce((acc, [name, def]) => ({ ...acc, [name]: def?.default }), {}) }",
+              "output": {
+                "as": "${$input}"
+              },
+              "export": {
+                "as": "{ ...$context, variables: { ...$context.variables, ...$output } }"
+              },
+              "metadata": {
+                "activityType": "Assign",
+                "displayName": "Workflow start",
+                "fullName": "Assign",
+                "isTransparent": true
+              }
+            }
+          },
+          {
+            "Javascript_1": {
+              "run": {
+                "script": {
+                  "code": "var raw = JSON.parse(JSON.stringify($input || (($context.outputs && $context.outputs.HTTP_WEBHOOK_1) || {})));\nvar payload = raw.body || raw.payload || raw.data || raw;\nif (typeof payload === 'string') {\n  try { payload = JSON.parse(payload); } catch (e) { payload = {}; }\n}\n\nvar demoEvents = [\n  {id:'ev-001', event_type:'auth_failure', host:'dc01', user:'svc-backup', src_ip:'198.51.100.44'},\n  {id:'ev-002', event_type:'auth_failure', host:'dc01', user:'svc-backup', src_ip:'198.51.100.44'},\n  {id:'ev-003', event_type:'auth_failure', host:'dc01', user:'svc-backup', src_ip:'198.51.100.44'},\n  {id:'ev-004', event_type:'auth_failure', host:'dc01', user:'svc-backup', src_ip:'198.51.100.44'},\n  {id:'ev-005', event_type:'auth_failure', host:'dc01', user:'svc-backup', src_ip:'198.51.100.44'},\n  {id:'ev-006', event_type:'auth_success', host:'dc01', user:'svc-backup', src_ip:'198.51.100.44'},\n  {id:'ev-007', event_type:'auth_failure', host:'dc01', user:'alice', src_ip:'198.51.100.44'},\n  {id:'ev-008', event_type:'auth_failure', host:'dc01', user:'bob', src_ip:'198.51.100.44'},\n  {id:'ev-009', event_type:'auth_failure', host:'dc01', user:'carol', src_ip:'198.51.100.44'},\n  {id:'ev-010', event_type:'auth_failure', host:'dc01', user:'dave', src_ip:'198.51.100.44'},\n  {id:'ev-011', event_type:'process', host:'srv01', user:'svc-backup', command:'powershell.exe -enc SQBFAFgA'},\n  {id:'ev-012', event_type:'network', host:'srv01', user:'svc-backup', dst_ip:'10.0.0.21', dst_port:445},\n  {id:'ev-013', event_type:'network', host:'srv01', user:'svc-backup', dst_ip:'10.0.0.22', dst_port:5985},\n  {id:'ev-014', event_type:'zeek_conn', host:'srv01', user:'svc-backup', dst_ip:'203.0.113.77', dst_port:443}\n];\n\nfunction normalize() {\n  var input = payload;\n  if (Array.isArray(input)) return input;\n  if (input && Array.isArray(input.events)) return input.events;\n  if (input && input.body && Array.isArray(input.body.events)) return input.body.events;\n  return demoEvents;\n}\n\nvar events = normalize();\nvar findings = [];\nvar byUser = {};\nvar bySource = {};\n\nfor (var i = 0; i < events.length; i++) {\n  var e = events[i];\n  if (e.user) {\n    byUser[e.user] = byUser[e.user] || [];\n    byUser[e.user].push(e);\n  }\n  if (e.src_ip) {\n    bySource[e.src_ip] = bySource[e.src_ip] || [];\n    bySource[e.src_ip].push(e);\n  }\n}\n\nvar users = Object.keys(byUser);\nfor (var u = 0; u < users.length; u++) {\n  var user = users[u];\n  var userEvents = byUser[user];\n  var failures = [];\n  var success = null;\n  for (var j = 0; j < userEvents.length; j++) {\n    if (userEvents[j].event_type === 'auth_failure') failures.push(userEvents[j]);\n    if (userEvents[j].event_type === 'auth_success') success = userEvents[j];\n  }\n  if (failures.length >= 5 && success) {\n    var evidenceIds = [];\n    for (var f = 0; f < failures.length && f < 5; f++) evidenceIds.push(failures[f].id);\n    evidenceIds.push(success.id);\n    findings.push({\n      title: 'Password-spray followed by successful login for ' + user,\n      severity: 'high',\n      confidence: 'high',\n      tactic: 'Credential Access',\n      score: 92,\n      evidence_ids: evidenceIds,\n      rationale: 'Multiple failed logins were followed by a successful login for the same account.'\n    });\n  }\n}\n\nvar sources = Object.keys(bySource);\nfor (var s = 0; s < sources.length; s++) {\n  var src = sources[s];\n  var sourceEvents = bySource[src];\n  var accounts = {};\n  var evidence = [];\n  for (var k = 0; k < sourceEvents.length; k++) {\n    if (sourceEvents[k].event_type === 'auth_failure') {\n      accounts[sourceEvents[k].user] = true;\n      evidence.push(sourceEvents[k].id);\n    }\n  }\n  if (Object.keys(accounts).length >= 4) {\n    findings.push({\n      title: 'Single source attempted multiple accounts (' + src + ')',\n      severity: 'medium',\n      confidence: 'high',\n      tactic: 'Credential Access',\n      score: 78,\n      evidence_ids: evidence,\n      rationale: 'One source IP attempted several user accounts in a short sequence.'\n    });\n  }\n}\n\nvar encodedShell = null;\nvar lateral = [];\nvar external = null;\nfor (var n = 0; n < events.length; n++) {\n  var evt = events[n];\n  if (evt.event_type === 'process' && /powershell\\.exe.*-enc/i.test(evt.command || '')) encodedShell = evt;\n  if (evt.event_type === 'network' && (String(evt.dst_port) === '445' || String(evt.dst_port) === '5985')) lateral.push(evt);\n  if ((evt.event_type === 'zeek_conn' || evt.event_type === 'network') && evt.dst_ip && String(evt.dst_ip).indexOf('10.') !== 0) external = evt;\n}\n\nif (encodedShell && lateral.length) {\n  var lateralIds = [encodedShell.id];\n  for (var l = 0; l < lateral.length; l++) lateralIds.push(lateral[l].id);\n  findings.push({\n    title: 'Suspicious command execution with lateral-movement traffic on ' + encodedShell.host,\n    severity: 'high',\n    confidence: 'medium',\n    tactic: 'Lateral Movement',\n    score: 86,\n    evidence_ids: lateralIds,\n    rationale: 'Encoded PowerShell was followed by SMB/WinRM-style internal traffic.'\n  });\n}\n\nif (encodedShell && external) {\n  findings.push({\n    title: 'Suspicious command followed by external callback on ' + encodedShell.host,\n    severity: 'high',\n    confidence: 'medium',\n    tactic: 'Command and Control',\n    score: 84,\n    evidence_ids: [encodedShell.id, external.id],\n    rationale: 'Encoded shell activity was followed by an outbound external TLS session.'\n  });\n}\n\nreturn {\n  event_count: events.length,\n  finding_count: findings.length,\n  findings: findings,\n  validation_notes: ['UiPath JavaScript step produced deterministic findings from webhook or mock incident events.'],\n  ui_path_next_step: findings.length ? 'human_review' : 'close_clean',\n  source: events === demoEvents ? 'mock_incident_sample' : 'HTTP_WEBHOOK_1'\n};\n",
+                  "language": "javascript",
+                  "arguments": "${{\n                        \"$context\": $context,\n                        \"$workflow\": $workflow,\n                        \"$input\": $input,\n                    }}"
+                }
+              },
+              "export": {
+                "as": "{ ...$context, outputs: { ...$context?.outputs, \"Javascript_1\": $output } }"
+              },
+              "metadata": {
+                "activityType": "JsInvoke",
+                "displayName": "Javascript",
+                "fullName": "JsInvoke"
+              }
+            }
+          },
+          {
+            "Response_1": {
+              "response": "${$context.outputs.Javascript_1}",
+              "markJobAsFailed": false,
+              "then": "end",
+              "export": {
+                "as": "{ ...$context, outputs: { ...$context?.outputs, \"Response_1\": $output } }"
+              },
+              "metadata": {
+                "activityType": "Response",
+                "displayName": "Response",
+                "fullName": "Response"
+              }
+            }
+          }
+        ],
+        "metadata": {
+          "activityType": "Sequence",
+          "displayName": "Sequence",
+          "fullName": "Sequence"
+        }
+      }
+    }
+  ],
+  "evaluate": {
+    "mode": "strict",
+    "language": "javascript"
+  }
+}

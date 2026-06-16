@@ -1,0 +1,13 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+# Local working notes and generated deck internals
+deck-work/
+status_*.md
+submission_packet_*.md
+devpost_fields_*.md
+*.inspect.ndjson
+
+# Keep screenshots, but do not commit raw screen recordings.
+evidence/*.mov

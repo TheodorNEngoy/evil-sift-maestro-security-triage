@@ -1,0 +1,18 @@
+{
+  "events": [
+    { "id": "ev-001", "event_type": "auth_failure", "host": "dc01", "user": "svc-backup", "src_ip": "198.51.100.44" },
+    { "id": "ev-002", "event_type": "auth_failure", "host": "dc01", "user": "svc-backup", "src_ip": "198.51.100.44" },
+    { "id": "ev-003", "event_type": "auth_failure", "host": "dc01", "user": "svc-backup", "src_ip": "198.51.100.44" },
+    { "id": "ev-004", "event_type": "auth_failure", "host": "dc01", "user": "svc-backup", "src_ip": "198.51.100.44" },
+    { "id": "ev-005", "event_type": "auth_failure", "host": "dc01", "user": "svc-backup", "src_ip": "198.51.100.44" },
+    { "id": "ev-006", "event_type": "auth_success", "host": "dc01", "user": "svc-backup", "src_ip": "198.51.100.44" },
+    { "id": "ev-007", "event_type": "auth_failure", "host": "dc01", "user": "alice", "src_ip": "198.51.100.44" },
+    { "id": "ev-008", "event_type": "auth_failure", "host": "dc01", "user": "bob", "src_ip": "198.51.100.44" },
+    { "id": "ev-009", "event_type": "auth_failure", "host": "dc01", "user": "carol", "src_ip": "198.51.100.44" },
+    { "id": "ev-010", "event_type": "auth_failure", "host": "dc01", "user": "dave", "src_ip": "198.51.100.44" },
+    { "id": "ev-011", "event_type": "process", "host": "srv01", "user": "svc-backup", "command": "powershell.exe -enc SQBFAFgA" },
+    { "id": "ev-012", "event_type": "network", "host": "srv01", "user": "svc-backup", "dst_ip": "10.0.0.21", "dst_port": 445 },
+    { "id": "ev-013", "event_type": "network", "host": "srv01", "user": "svc-backup", "dst_ip": "10.0.0.22", "dst_port": 5985 },
+    { "id": "ev-014", "event_type": "zeek_conn", "host": "srv01", "user": "svc-backup", "dst_ip": "203.0.113.77", "dst_port": 443 }
+  ]
+}

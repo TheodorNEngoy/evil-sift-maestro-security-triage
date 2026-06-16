@@ -1,0 +1,47 @@
+{
+  "event_count": 14,
+  "finding_count": 4,
+  "findings": [
+    {
+      "title": "Password-spray followed by successful login for svc-backup",
+      "severity": "high",
+      "confidence": "high",
+      "tactic": "Credential Access",
+      "score": 92,
+      "evidence_ids": ["ev-001", "ev-002", "ev-003", "ev-004", "ev-005", "ev-006"],
+      "rationale": "Multiple failed logins were followed by a successful login for the same account."
+    },
+    {
+      "title": "Single source attempted multiple accounts (198.51.100.44)",
+      "severity": "medium",
+      "confidence": "high",
+      "tactic": "Credential Access",
+      "score": 78,
+      "evidence_ids": ["ev-001", "ev-002", "ev-003", "ev-004", "ev-005", "ev-007", "ev-008", "ev-009", "ev-010"],
+      "rationale": "One source IP attempted several user accounts in a short sequence."
+    },
+    {
+      "title": "Suspicious command execution with lateral-movement traffic on srv01",
+      "severity": "high",
+      "confidence": "medium",
+      "tactic": "Lateral Movement",
+      "score": 86,
+      "evidence_ids": ["ev-011", "ev-012", "ev-013"],
+      "rationale": "Encoded PowerShell was followed by SMB/WinRM-style internal traffic."
+    },
+    {
+      "title": "Suspicious command followed by external callback on srv01",
+      "severity": "high",
+      "confidence": "medium",
+      "tactic": "Command and Control",
+      "score": 84,
+      "evidence_ids": ["ev-011", "ev-014"],
+      "rationale": "Encoded shell activity was followed by an outbound external TLS session."
+    }
+  ],
+  "validation_notes": [
+    "UiPath JavaScript step produced deterministic findings from webhook or mock incident events."
+  ],
+  "ui_path_next_step": "human_review",
+  "source": "mock_incident_sample"
+}
